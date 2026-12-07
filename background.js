@@ -188,7 +188,30 @@ async function handleRemoveKey({ provider }) {
   return {};
 }
 
-async function handleGenerate({ target, context }) {
+// In-flight generations, so the page or popup can cancel one.
+const running = new Map(); // runId -> { controller, tabId }
+
+async function handleGenerate({ target, context, runId }, sender) {
+  const id = typeof runId === 'string' ? runId.slice(0, 64) : '';
+  const controller = new AbortController();
+  if (id) running.set(id, { controller, tabId: sender.tab?.id });
+  try {
+    return await generate({ target, context, signal: controller.signal });
+  } finally {
+    if (id) running.delete(id);
+  }
+}
+
+function handleCancel({ runId }, sender) {
+  const entry = running.get(String(runId || ''));
+  // A tab may only cancel its own run; our own pages may cancel any.
+  if (entry && (isExtensionPage(sender) || entry.tabId === sender.tab?.id)) {
+    entry.controller.abort();
+  }
+  return {};
+}
+
+async function generate({ target, context, signal }) {
   if (!['both', 'title', 'body'].includes(target)) {
     throw new ProviderError('Invalid request.');
   }
@@ -228,6 +251,7 @@ async function handleGenerate({ target, context }) {
     modelInfo,
     system,
     prompt,
+    signal,
   });
   const result = parseOutput(text, target);
   if (!result.title && !result.body) {
@@ -282,6 +306,10 @@ const ROUTES = {
     allow: sender => isGitHubTab(sender) || isExtensionPage(sender),
     run: handleGenerate,
   },
+  'generate:cancel': {
+    allow: sender => isGitHubTab(sender) || isExtensionPage(sender),
+    run: handleCancel,
+  },
 };
 
 // Move plaintext keys from older versions into the vault as soon as the
@@ -296,11 +324,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
   ready
-    .then(() => route.run(msg))
+    .then(() => route.run(msg, sender))
     .then(data => sendResponse({ ok: true, ...data }))
     .catch(err =>
       sendResponse({
         ok: false,
+        cancelled: !!err?.cancelled,
         error:
           err instanceof ProviderError
             ? err.message

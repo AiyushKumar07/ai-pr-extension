@@ -10,18 +10,19 @@
 
 - **Four providers**: OpenAI, Gemini, Claude (Anthropic) and Amazon Bedrock.
 - **Always-current models**: when you add a key, the extension loads every chat model your key can use. Lists refresh every 24 hours, after each update, or when you press **Refresh**.
-- **Inline ✦ buttons on GitHub**: small buttons inside the PR title and description fields regenerate just that field. Every change can be undone.
+- **Write and Rewrite on GitHub**: a small pill inside the PR title and description fields writes just that field. Progress, errors and **Undo** appear at the foot of the description.
 - **Intent-aware**: reads commit messages to explain *why* the changes were made, not only what changed.
-- **Templates**: two built-in description templates, plus your own.
+- **Templates**: two built-in description templates, plus your own, edited as simple section chips.
 - **Secure by design**: keys are encrypted on your device and never enter the GitHub page (see [Security](#-security)).
+- **Searchable model picker**, a live diff summary (lines added and removed, files, commits), and **Cancel** while writing.
 - **Light & dark theme** that follows your system by default.
 
 ## 🚀 Quick start
 
 1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/github-pr-scribe-ai/ajnplipmiafledgelgdajdfepjamafml/reviews), or load it unpacked (see [Development](#-development)).
-2. Click the extension icon, then **⚙ → API keys**, paste a key and press **Save**. The key is checked right away and its models are loaded.
+2. Click the extension icon, open the **Keys** tab, press **Add key**, paste a key and press **Save**. The key is checked right away and its models are loaded.
 3. Open a GitHub **Compare & pull request** page.
-4. Either press **Generate title & description** in the popup, or click a **✦** button inside the title or description field.
+4. Either press **Generate title and description** in the popup, or click **Write** / **Rewrite** inside the title or description field.
 
 ### Getting a key
 
@@ -39,21 +40,19 @@
 - **Write-only keys.** Once saved, a key is never shown again; the popup only displays `••••last4`. Replace or remove it at any time.
 - **Validated before saving.** A key is stored only if it can list models.
 - **Locked-down messaging.** Only the extension's own pages can save or remove keys; GitHub tabs can only ask for a generation.
-- **Least privilege.** Claude and Bedrock hosts are optional permissions, requested only when you add those keys and released when you remove them. A strict Content Security Policy limits network access to the four provider APIs. The popup loads no remote fonts or scripts.
+- **Least privilege.** Claude and Bedrock hosts are optional permissions, requested only when you add those keys and released when you remove them. A strict Content Security Policy limits network access to the four provider APIs. The popup loads no remote fonts or scripts (Geist is bundled).
 - **No key in URLs.** Gemini keys are sent in the `x-goog-api-key` header, not the query string.
 - **Privacy.** OpenAI requests use `store: false`. Diffs are sent only to the provider you choose, and only when you click Generate.
 - **Prompt-injection guard.** Repository content is passed as clearly delimited, untrusted data. Generated text is only ever placed in the form fields for you to review.
 
 ## 📋 Templates
 
-Open **Templates** from the popup. Pick a built-in template or create your own. One section per line:
+Open the **Templates** tab. Pick a built-in template or press **New template**. Add sections as chips in two groups:
 
-```
-**Purpose          ← always included
-**Summary of Changes
-#Screenshots       ← included only when relevant
-#Testing
-```
+- **Always included**: the model writes these every time (e.g. Purpose, Summary of Changes).
+- **Only when relevant**: written only when the changes call for them (e.g. Screenshots, Testing).
+
+Type a section name and press Enter to add it; press × on a chip to remove it.
 
 ## 🛠️ Development
 
@@ -70,8 +69,9 @@ Load it in Chrome: `chrome://extensions` → enable **Developer mode** → **Loa
 ```
 manifest.json        MV3 manifest (module service worker, CSP, optional hosts)
 background.js        Service worker: message router, key handling, generation
-content.js           GitHub page: diff/commit parsing, inline ✦ buttons, fill + undo
-popup.html/css/js    Popup UI: Generate, API keys, Templates
+content.js           GitHub page: diff/commit parsing, Write/Rewrite pills, fill, undo, cancel
+popup.html/css/js    Popup UI: Write, Keys and Templates tabs, model picker, template editor
+fonts/               Geist and Geist Mono (SIL Open Font License, see fonts/LICENSE.txt)
 lib/providers.js     OpenAI (Responses API), Gemini, Claude, Bedrock (Converse) adapters
 lib/prompt.js        Prompt builder and output parser
 lib/secure-store.js  Encrypted key storage and migration
@@ -84,8 +84,8 @@ Add an adapter to `lib/providers.js` with `listModels({ key, region })` and `gen
 
 ## 🐛 Troubleshooting
 
-- **No ✦ buttons**: refresh the GitHub tab once after installing or updating, then open **Create pull request** on a compare page.
-- **"Check key" on a provider**: the key was rejected or the model list couldn't load. Replace the key or press **Refresh**.
+- **No Write / Rewrite pills**: refresh the GitHub tab once after installing or updating, then open **Create pull request** on a compare page.
+- **"Needs attention" on a provider**: the key was rejected or the model list couldn't load. Replace the key or press **Refresh**.
 - **Bedrock shows no models**: make sure model access is enabled in that region and the key's IAM permissions allow `bedrock:ListFoundationModels`, `bedrock:ListInferenceProfiles` and `bedrock:InvokeModel`.
 - **Very large PRs**: only the first ~120k characters of the diff are sent; the result notes when this happens.
 
@@ -105,8 +105,8 @@ MIT. See [LICENSE](LICENSE).
 
 - 🔄 **Dynamic model lists**: models are fetched from each provider when a key is added, cached in the browser, and refreshed automatically.
 - 🟣 **Claude (Anthropic)** and 🟠 **Amazon Bedrock** providers.
-- ✦ **Inline generate/regenerate buttons** for the title and description on GitHub, with Undo.
-- 🎨 **Redesigned popup**: one clean main screen, separate API keys and Templates screens, no browser dialogs.
+- ✍️ **Write / Rewrite pills** for the title and description on GitHub, with progress, Cancel and Undo in the field footer.
+- 🎨 **Redesigned popup**: GitHub-native dark and light themes, Write / Keys / Templates tabs, a live diff summary, a searchable model picker, chip-based template editor, and Cancel while writing. No browser dialogs.
 - 🔒 **Security overhaul**: requests moved to the background worker, keys encrypted at rest and write-only, sender-checked messaging, strict CSP, optional host permissions, Gemini key in a header, OpenAI `store: false`.
 - 🧠 OpenAI now uses the Responses API, so `-pro` and reasoning models work.
 - 🐛 Works after GitHub's in-app navigation to the compare page; non-English text is no longer stripped from prompts.

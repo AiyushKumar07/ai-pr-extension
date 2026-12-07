@@ -1,117 +1,82 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <title>PR Scribe</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <!-- ============================================ Main view ========== -->
-    <section class="view" id="mainView">
-      <header class="topbar">
-        <div class="brand">
-          <img src="icons/icon_32x32.png" alt="" width="20" height="20" />
-          <span>PR Scribe</span>
-        </div>
-        <div class="topbar-actions">
-          <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
-          <button class="icon-btn" id="openSettingsBtn" title="API keys" aria-label="API keys">⚙</button>
-        </div>
-      </header>
-
-      <div class="page-pill" id="pagePill">
-        <span class="dot"></span>
-        <span id="pageText">Checking page…</span>
-      </div>
-
-      <!-- Shown when no provider is set up -->
-      <div class="card empty" id="emptyState" hidden>
-        <p class="empty-title">Connect an AI provider</p>
-        <p class="muted">
-          Add an API key for OpenAI, Gemini, Claude or Amazon Bedrock. The
-          extension loads the available models for you.
-        </p>
-        <button class="btn primary" id="emptySetupBtn">Add API key</button>
-      </div>
-
-      <div id="readyState" hidden>
-        <div class="field">
-          <div class="field-head">
-            <label for="modelSelect">Model</label>
-            <button class="link-btn" id="refreshModelsBtn" title="Reload models from providers">↻ Refresh</button>
+    <div class="app">
+      <!-- ======================================== Main: header + tabs == -->
+      <div class="screen" id="mainScreen">
+        <header class="top">
+          <div class="brand">
+            <span class="brand-mark" data-icon="logo"></span>
+            <span>PR Scribe</span>
           </div>
-          <select id="modelSelect"></select>
-          <p class="hint" id="modelHint"></p>
+          <button class="icon-btn" id="themeBtn" type="button"></button>
+        </header>
+
+        <div class="tabs" role="tablist" aria-label="Sections">
+          <button class="tab" role="tab" id="tab-write" aria-controls="panel-write" data-tab="write" type="button">Write</button>
+          <button class="tab" role="tab" id="tab-keys" aria-controls="panel-keys" data-tab="keys" type="button">Keys</button>
+          <button class="tab" role="tab" id="tab-templates" aria-controls="panel-templates" data-tab="templates" type="button">Templates</button>
         </div>
 
-        <div class="field">
-          <div class="field-head">
-            <label for="templateSelect">Template</label>
-            <button class="link-btn" id="openTemplatesBtn">Manage</button>
-          </div>
-          <select id="templateSelect"></select>
-        </div>
-
-        <button class="btn primary big" id="generateBtn">
-          <span class="sparkle">✦</span> Generate title &amp; description
-        </button>
+        <section class="panel" role="tabpanel" id="panel-write" aria-labelledby="tab-write"></section>
+        <section class="panel" role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden></section>
+        <section class="panel" role="tabpanel" id="panel-templates" aria-labelledby="tab-templates" hidden></section>
       </div>
 
-      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <!-- ======================================== Model picker ========== -->
+      <div class="screen" id="modelScreen" hidden>
+        <header class="drill">
+          <button class="icon-btn" type="button" data-back aria-label="Back"><span data-icon="back"></span></button>
+          <h1>Model</h1>
+          <button class="text-btn" type="button" id="refreshBtn"><span data-icon="refresh"></span><span>Refresh</span></button>
+        </header>
+        <div class="picker-head">
+          <label class="search">
+            <span data-icon="search"></span>
+            <span class="sr-only">Search models</span>
+            <input type="search" id="modelSearch" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="chips-row" id="providerChips" role="group" aria-label="Filter by provider"></div>
+        </div>
+        <div class="picker-list" id="modelList"></div>
+        <p class="hint center picker-foot" id="pickerHint">Lists come from your keys and refresh every 24 hours.</p>
+      </div>
 
-      <p class="tip">
-        Tip: on GitHub, use the <span class="sparkle">✦</span> buttons inside
-        the title and description fields to regenerate just one of them.
-      </p>
-    </section>
-
-    <!-- ============================================ Settings view ====== -->
-    <section class="view" id="settingsView" hidden>
-      <header class="topbar">
-        <button class="back-btn" data-back>← Back</button>
-        <span class="view-title">API keys</span>
-        <span class="spacer"></span>
-      </header>
-
-      <div id="providerCards"></div>
-
-      <p class="security-note">
-        🔒 Keys are encrypted on this device, never shown again after saving,
-        and only sent to the provider they belong to.
-      </p>
-    </section>
-
-    <!-- ============================================ Templates view ===== -->
-    <section class="view" id="templatesView" hidden>
-      <header class="topbar">
-        <button class="back-btn" data-back>← Back</button>
-        <span class="view-title">Templates</span>
-        <span class="spacer"></span>
-      </header>
-
-      <div id="templateList" class="template-list"></div>
-      <div class="card preview" id="templatePreview"></div>
-      <button class="btn secondary" id="newTemplateBtn">+ New template</button>
-
-      <form class="card editor" id="templateEditor" hidden>
-        <p class="editor-title" id="editorTitle">New template</p>
-        <label for="templateName">
-          Name <span class="muted" id="nameCount">0/30</span>
-        </label>
-        <input id="templateName" type="text" maxlength="30" placeholder="e.g. Bug fix" autocomplete="off" />
-        <label for="templateFields">Sections</label>
-        <textarea id="templateFields" rows="7" spellcheck="false" placeholder="**Purpose&#10;**Summary of Changes&#10;#Screenshots&#10;#Testing"></textarea>
-        <p class="hint">
-          One per line. <code>**Name</code> = always included,
-          <code>#Name</code> = only when relevant.
-        </p>
-        <p class="error-text" id="editorError"></p>
-        <div class="row">
-          <button type="button" class="btn secondary" id="cancelTemplateBtn">Cancel</button>
-          <button type="submit" class="btn primary">Save template</button>
+      <!-- ======================================== Template editor ======= -->
+      <form class="screen" id="editorScreen" hidden novalidate>
+        <header class="drill">
+          <button class="icon-btn" type="button" data-back aria-label="Back"><span data-icon="back"></span></button>
+          <h1 id="editorTitle">New template</h1>
+        </header>
+        <div class="panel editor">
+          <label class="field-label">
+            <span class="label-row"><span>Name</span><span class="count" id="nameCount">0/30</span></span>
+            <input class="input" id="templateName" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Bug fix" />
+          </label>
+          <div class="chip-group">
+            <span class="label" id="alwaysLabel">Always included</span>
+            <div class="chip-edit" id="alwaysChips" data-kind="mandatory" aria-labelledby="alwaysLabel"></div>
+          </div>
+          <div class="chip-group">
+            <span class="label" id="relevantLabel">Only when relevant</span>
+            <div class="chip-edit" id="relevantChips" data-kind="optional" aria-labelledby="relevantLabel"></div>
+          </div>
+          <p class="hint">Press Enter to add a section. The model writes always-included sections every time and the others only when the changes call for them.</p>
+          <p class="error-text" id="editorError" role="alert"></p>
+          <div class="bottom">
+            <div class="btn-row">
+              <button class="btn danger-outline" type="button" id="deleteTemplateBtn">Delete</button>
+              <button class="btn primary grow" type="submit">Save template</button>
+            </div>
+          </div>
         </div>
       </form>
-    </section>
+    </div>
 
     <script type="module" src="popup.js"></script>
   </body>
