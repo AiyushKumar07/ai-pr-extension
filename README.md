@@ -1,611 +1,97 @@
-# 🤖 AI PR Generator
+# 🤖 Github PR-Scribe-AI
 
-> A powerful browser extension that automatically generates professional Pull Request titles and descriptions using OpenAI's GPT models or Google's Gemini models by analyzing your GitHub commit messages and code diff.
+> A browser extension that writes GitHub pull request titles and descriptions from your commits and code diff, using OpenAI, Google Gemini, Claude (Anthropic) or Amazon Bedrock.
 
 [![Web Store](https://img.shields.io/badge/Web%20Store-Install-blue?logo=google-chrome)](https://chromewebstore.google.com/detail/github-pr-scribe-ai/ajnplipmiafledgelgdajdfepjamafml/reviews)
-[![Version](https://img.shields.io/badge/version-1.7.0-brightgreen.svg)](https://github.com/AiyushKumar07/ai-pr-extension)
+[![Version](https://img.shields.io/badge/version-2.0.0-brightgreen.svg)](https://github.com/AiyushKumar07/ai-pr-extension)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## ✨ Features
 
-- **💬 Intent-Aware Generation**: Automatically reads commit messages to understand **WHY** changes were made
-- **🎯 Smart PR Analysis**: Analyzes both commit history and code diff for comprehensive understanding
-- **🤖 Multiple AI Providers**: Support for both OpenAI GPT models and Google Gemini models
-- **📝 Structured Output**: Generates PRs with conventional commit types and organized markdown descriptions
-- **🎨 Modern Design System**: Beautiful UI with Outfit & Sora fonts, centered layouts, and professional styling
-- **🌙 Dark/Light Theme**: Seamless theme switching with optimized color schemes for both modes
-- **🔒 Secure**: Your API keys are stored locally and never shared
-- **⚡ Fast**: Works instantly on GitHub compare pages
-- **📱 Responsive**: Clean, modern interface that works on any screen size
-- **🔄 Provider Switching**: Easily switch between OpenAI and Gemini models
-- **⚙️ Custom Prompt Values**: Add project-specific context and personalization to your PR prompts
-- **✨ Enhanced UX**: Prominent highlighting for important information and improved visual hierarchy
-- **🔑 Advanced Key Management**: Individual delete buttons, view toggles, and secure storage
-- **📋 Built-in Sections**: Automatic inclusion of relevant PR sections based on content analysis
+- **Four providers**: OpenAI, Gemini, Claude (Anthropic) and Amazon Bedrock.
+- **Always-current models**: when you add a key, the extension loads every chat model your key can use. Lists refresh every 24 hours, after each update, or when you press **Refresh**.
+- **Inline ✦ buttons on GitHub**: small buttons inside the PR title and description fields regenerate just that field. Every change can be undone.
+- **Intent-aware**: reads commit messages to explain *why* the changes were made, not only what changed.
+- **Templates**: two built-in description templates, plus your own.
+- **Secure by design**: keys are encrypted on your device and never enter the GitHub page (see [Security](#-security)).
+- **Light & dark theme** that follows your system by default.
 
-## 🚀 Quick Start
+## 🚀 Quick start
 
-### Installation
+1. Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/github-pr-scribe-ai/ajnplipmiafledgelgdajdfepjamafml/reviews), or load it unpacked (see [Development](#-development)).
+2. Click the extension icon, then **⚙ → API keys**, paste a key and press **Save**. The key is checked right away and its models are loaded.
+3. Open a GitHub **Compare & pull request** page.
+4. Either press **Generate title & description** in the popup, or click a **✦** button inside the title or description field.
 
-1. **From Web Store** (Soon)
-   - Visit the [Web Store](https://chromewebstore.google.com/detail/github-pr-scribe-ai/ajnplipmiafledgelgdajdfepjamafml/reviews)
-   - Click "Add to Browser"
-   - The extension will be installed automatically
+### Getting a key
 
-2. **Manual Installation** (Development)
-   ```bash
-   git clone https://github.com/AiyushKumar07/ai-pr-extension.git
-   cd ai-pr-extension
-   npm install
-   # Open browser extensions page
-   # Enable developer mode
-   # Click "Load unpacked"
-   # Select the extension folder
-   ```
+| Provider | Where | Notes |
+| --- | --- | --- |
+| OpenAI | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | |
+| Gemini | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | |
+| Claude | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) | Chrome asks once for permission to reach `api.anthropic.com`. |
+| Amazon Bedrock | Bedrock console → **API keys** | Pick the AWS region your models are enabled in. Chrome asks once for permission to reach `*.amazonaws.com`. Both foundation models and cross-region inference profiles (e.g. `us.anthropic.…`) are listed. |
 
-### Setup
+## 🔒 Security
 
-1. **Get API Keys**
+- **Keys never touch the GitHub page.** The content script only reads the diff and fills the fields. All AI requests are made by the extension's background service worker, which is the only place keys are decrypted.
+- **Encrypted at rest.** Keys are encrypted with AES-GCM using a non-extractable key held in the extension's own IndexedDB. `chrome.storage` only holds ciphertext. Keys saved by older versions are migrated automatically. (This protects against casual inspection and against code running on web pages. It cannot protect against malware with full control of your browser profile.)
+- **Write-only keys.** Once saved, a key is never shown again; the popup only displays `••••last4`. Replace or remove it at any time.
+- **Validated before saving.** A key is stored only if it can list models.
+- **Locked-down messaging.** Only the extension's own pages can save or remove keys; GitHub tabs can only ask for a generation.
+- **Least privilege.** Claude and Bedrock hosts are optional permissions, requested only when you add those keys and released when you remove them. A strict Content Security Policy limits network access to the four provider APIs. The popup loads no remote fonts or scripts.
+- **No key in URLs.** Gemini keys are sent in the `x-goog-api-key` header, not the query string.
+- **Privacy.** OpenAI requests use `store: false`. Diffs are sent only to the provider you choose, and only when you click Generate.
+- **Prompt-injection guard.** Repository content is passed as clearly delimited, untrusted data. Generated text is only ever placed in the form fields for you to review.
 
-   **For OpenAI:**
-   - Visit [OpenAI Platform](https://platform.openai.com/api-keys)
-   - Create a new API key
-   - Copy the key (you'll need it for the extension)
+## 📋 Templates
 
-   **For Gemini:**
-   - Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
-   - Create a new API key
-   - Copy the key (you'll need it for the extension)
-
-2. **Configure Extension**
-   - Click the extension icon in your browser toolbar
-   - Click "🔑 Change API Keys"
-   - Enter your OpenAI and/or Gemini API keys
-   - Click "💾 Save & Close"
-
-## 🔑 Key Management
-
-The extension provides comprehensive API key management with enhanced security features:
-
-### **Adding Keys**
-
-- Click "🔑 Change API Keys" to open the key management panel
-- Enter your API keys in the respective input fields
-- Use the eye button (👁️) to toggle visibility of your keys
-- Click "💾 Save & Close" to save your changes
-
-### **Deleting Keys**
-
-- Click the "🗑️ Delete Key" button next to any key to remove it
-- A confirmation dialog will appear to prevent accidental deletion
-- Deleted keys are immediately removed from storage and the UI
-- You can always add keys back later
-
-### **Security Features**
-
-- Keys are stored locally in your browser's secure storage
-- Keys are masked by default for privacy
-- Confirmation dialogs prevent accidental key deletion
-- No keys are ever transmitted to external servers except for API calls
-- Individual delete buttons for each provider
-
-## ⚙️ Custom Prompt Values
-
-The extension allows you to add custom key-value pairs that will be included in your PR generation prompts for better context and personalization.
-
-### **Adding Custom Values**
-
-1. Click "⚙️ Custom Prompt Values" to open the custom values panel
-2. Click "➕ Add Custom Property" to add a new key-value pair
-3. Enter a descriptive key (e.g., `project_name`, `team_name`, `coding_standards`)
-4. Enter the corresponding value (e.g., `MyProject`, `Development Team`, `ESLint + Prettier`)
-5. Click "💾 Save Custom Properties" to store your custom values
-
-### **Example Custom Values**
-
-- **project_name**: `MyProject` - Helps AI understand your project context
-- **team_name**: `Development Team` - Provides team-specific context
-- **coding_standards**: `ESLint + Prettier` - Guides AI on coding conventions
-- **deployment_env**: `Production` - Helps with deployment-related PRs
-- **tech_stack**: `React + Node.js` - Provides technology context
-
-### **How It Works**
-
-When you generate a PR description, the extension automatically includes your custom values in the prompt sent to the AI. This helps the AI generate more relevant and contextual PR descriptions that align with your project's specific requirements and standards.
-
-### **Managing Custom Values**
-
-- **Edit**: Click on any input field to modify existing values
-- **Remove**: Click the 🗑️ button to delete individual values
-- **Validation**: The extension validates that all keys are unique and both key and value are provided
-- **Persistence**: Custom values are stored locally and persist between browser sessions
-- **Auto-cleanup**: Empty or invalid entries are automatically removed
-
-### **Built-in Optional Sections**
-
-The extension automatically includes relevant sections when your PR contains specific content:
-
-- **Approach**: Explain the approach, logic, or architectural decisions
-- **Bug Fixes**: List the issue fixes if it's a bug fix
-- **Refactoring**: List structural/code improvements if refactoring
-- **Chores**: List tooling, dependency updates, or clean-up
-- **Testing**: List test cases added/updated
-
-## 💬 Intent-Aware PR Generation
-
-The extension **always** reads your commit messages to understand the **intent and context** behind your changes. This is not optional - it's the core feature that makes this extension powerful.
-
-### **How It Works**
-
-For every PR generation, the extension:
-
-1. **Reads all commit messages** from the GitHub compare page
-2. **Extracts commit titles, bodies, and authors**
-3. **Combines commits with code diff** for complete context
-4. **Sends everything to AI** with instructions to focus on intent
-5. **Generates descriptions that explain WHY**, not just what
-
-### **Example: The Difference**
-
-Imagine you made these commits:
+Open **Templates** from the popup. Pick a built-in template or create your own. One section per line:
 
 ```
-feat: Add Redis caching layer
-refactor: Optimize database queries
-fix: Resolve connection pool leak
+**Purpose          ← always included
+**Summary of Changes
+#Screenshots       ← included only when relevant
+#Testing
 ```
-
-**What you get:**
-
-```markdown
-feat: Introduce caching to reduce database load and improve response times
-
-**Purpose**: This PR addresses performance issues identified in production.
-The database was experiencing high load (500+ QPS) during peak hours, causing
-3-5s response times. This caching layer reduces DB queries by 80% and improves
-response time to <500ms.
-
-**Approach**: Implemented Redis caching with intelligent TTL policies and
-optimized query patterns to check cache first before hitting the database.
-
-**Key Changes**:
-
-- Added Redis caching layer with 5-minute TTL for hot data
-- Refactored queries to use cache-first pattern with automatic fallback
-- Fixed connection pool leak that was causing memory issues
-```
-
-The AI understands from your commits that you were solving a **performance problem**, not just "adding code". This creates PR descriptions that tell the complete story.
-
-### **Best Practices**
-
-To maximize the quality of generated PRs:
-
-1. **Write Descriptive Commit Messages**
-
-   ```bash
-   # ❌ Bad
-   git commit -m "update queries"
-
-   # ✅ Good
-   git commit -m "refactor: Optimize queries to reduce DB load by 50%"
-   ```
-
-2. **Use Conventional Commits**
-
-   ```bash
-   feat: Add user authentication
-   fix: Resolve race condition in cache
-   refactor: Extract payment logic to service
-   docs: Update API documentation
-   ```
-
-3. **Include Context in Commit Bodies**
-
-   ```bash
-   git commit -m "feat: Add Redis caching for API responses" -m "
-   Our API was experiencing high load (500+ RPS) during peak hours,
-   causing 3-5s response times. This caching layer reduces DB queries
-   by 80% and improves response time to <500ms."
-   ```
-
-4. **Reference Issues When Relevant**
-
-   ```bash
-   git commit -m "fix: Resolve memory leak in WebSocket connections
-
-   Closes #1234
-
-   The connection pool was not properly cleaning up closed connections,
-   leading to memory exhaustion after ~6 hours of runtime."
-   ```
-
-### **When Commits Aren't Available**
-
-If the GitHub page doesn't show commits (rare cases), the extension automatically falls back to diff-only analysis. You'll still get good results, just without the intent context.
-
-## 📖 How to Use
-
-### Generating a PR
-
-1. **Navigate to GitHub**
-   - Go to any GitHub repository
-   - Create a new pull request or navigate to the compare page
-   - Make sure you're on a page with the URL pattern: `https://github.com/*/*/compare/*`
-
-2. **Generate PR Content**
-   - Click the AI PR Generator extension icon
-   - Select your preferred AI model and provider (OpenAI or Gemini)
-   - Click "🚀 Generate PR Description"
-   - Watch as the AI reads your commits and diff
-
-3. **Review and Submit**
-   - The extension will automatically populate the PR title and description
-   - Review the generated content
-   - Make any necessary adjustments
-   - Submit your pull request!
-
-### Supported Models
-
-**🔵 OpenAI Models:**
-
-- **Budget:** gpt-5-nano, gpt-4.1-nano, gpt-4.1-mini
-- **GPT-5 Series:** gpt-5.2, gpt-5.2-pro, gpt-5.1, gpt-5, gpt-5-pro, gpt-5-mini
-- **Reasoning (o-series):** o4-mini, o3, o3-pro, o1, o1-pro
-- **Premium:** gpt-4.1, gpt-4o, gpt-4
-
-**🟡 Gemini Models:**
-
-**Gemini 3 Series (Preview):**
-
-- **gemini-3-pro-preview** - Advanced intelligence and agentic coding
-- **gemini-3-flash-preview** - Frontier-class performance, cost-efficient
-
-**Gemini 2.5 Series:**
-
-- **gemini-2.5-pro** - Enhanced thinking and reasoning, multimodal, advanced coding
-- **gemini-2.5-flash** - Adaptive thinking, cost efficiency
-- **gemini-2.5-flash-lite** - Cost-efficient, low latency
-
-**Gemini 2.0 Series:**
-
-- **gemini-2.0-flash** - Next generation features, speed, realtime streaming
-- **gemini-2.0-flash-lite** - Cost efficiency and low latency
-
-**Gemini 1.5 Series:**
-
-- **gemini-1.5-flash** - Fast and versatile performance
-- **gemini-1.5-flash-8b** - High volume, lower intelligence tasks
-- **gemini-1.5-pro** - High-quality responses
 
 ## 🛠️ Development
 
-### Prerequisites
-
-- Node.js (v16 or higher)
-- npm or yarn
-- Modern web browser
-
-### Local Development Setup
-
-1. **Clone the Repository**
-
-   ```bash
-   git clone https://github.com/AiyushKumar07/ai-pr-extension.git
-   cd ai-pr-extension
-   ```
-
-2. **Install Dependencies**
-
-   ```bash
-   npm install
-   ```
-
-3. **Load Extension in Browser**
-   - Open your browser and go to the extensions page
-   - Enable "Developer mode" (toggle in top right)
-   - Click "Load unpacked"
-   - Select the `ai-pr-extension` folder
-
-4. **Development Commands**
-
-   ```bash
-   # Format code with Prettier
-   npm run format
-
-   # Check formatting without changes
-   npm run format:check
-
-   # Lint code
-   npm run lint
-   ```
-
-### Project Structure
-
-```
-ai-pr-extension/
-├── manifest.json          # Extension manifest (v1.6.0)
-├── popup.html            # Extension popup UI with modern design
-├── popup.js              # Popup functionality and custom values management
-├── content.js            # Content script for GitHub integration
-├── background.js         # Service worker
-├── icons/                # Extension icons (16x16 to 512x512)
-│   ├── icon_16x16.png
-│   ├── icon_32x32.png
-│   ├── icon_48x48.png
-│   ├── icon_128x128.png
-│   ├── icon_256x256.png
-│   └── icon_512x512.png
-├── .prettierrc           # Prettier configuration
-├── .prettierignore       # Files to ignore in formatting
-├── .gitignore            # Git ignore rules
-├── package.json          # Project dependencies
-└── README.md             # This file
+```bash
+git clone https://github.com/AiyushKumar07/ai-pr-extension.git
+cd ai-pr-extension
+npm install   # only needed for formatting (prettier)
 ```
 
-### Key Features Implementation
+Load it in Chrome: `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select this folder.
 
-#### Diff Parsing
+### Project structure
 
-The extension intelligently parses GitHub diffs, excluding binary files and focusing on code changes:
-
-```javascript
-// Example: Parsing diff content
-const diffData = files
-  .map(file => {
-    const filename = file.querySelector('.file-info a')?.title.trim();
-    const diffContent =
-      file.nextElementSibling.querySelector('.js-diff-table').innerText;
-    return `File: ${filename}\n${diffContent}`;
-  })
-  .filter(Boolean)
-  .join('\n\n');
+```
+manifest.json        MV3 manifest (module service worker, CSP, optional hosts)
+background.js        Service worker: message router, key handling, generation
+content.js           GitHub page: diff/commit parsing, inline ✦ buttons, fill + undo
+popup.html/css/js    Popup UI: Generate, API keys, Templates
+lib/providers.js     OpenAI (Responses API), Gemini, Claude, Bedrock (Converse) adapters
+lib/prompt.js        Prompt builder and output parser
+lib/secure-store.js  Encrypted key storage and migration
+lib/templates.js     Built-in templates and template parsing
 ```
 
-#### AI Integration
+### Adding a provider
 
-Supports both OpenAI's Chat Completions API and Google's Gemini API with structured prompts for consistent output:
-
-```javascript
-// Example: OpenAI API call
-const response = await fetch('https://api.openai.com/v1/chat/completions', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${apiKey}`,
-  },
-  body: JSON.stringify({
-    model: selectedModel,
-    messages: [{ role: 'user', content: prompt }],
-    temperature: 0.3,
-  }),
-});
-
-// Example: Gemini API call
-const response = await fetch(
-  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-  {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            {
-              text: prompt,
-            },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.3,
-        topK: 40,
-        topP: 0.95,
-        maxOutputTokens: 2048,
-      },
-    }),
-  }
-);
-```
-
-#### Custom Values Management
-
-The extension provides a robust system for managing custom prompt properties:
-
-```javascript
-// Example: Creating custom value items
-function createCustomValueItem(key = '', value = '') {
-  const item = document.createElement('div');
-  item.className = 'custom-value-item';
-
-  // Contenteditable key header with validation
-  const keyHeader = document.createElement('div');
-  keyHeader.contentEditable = true;
-  keyHeader.textContent = key || 'Enter key name here';
-
-  // Value input with label
-  const valueInput = document.createElement('input');
-  valueInput.type = 'text';
-  valueInput.placeholder = 'Enter description here';
-
-  // Remove button
-  const removeBtn = document.createElement('button');
-  removeBtn.innerHTML = '🗑️ Remove Custom Property';
-
-  return item;
-}
-```
-
-## 🔧 Configuration
-
-### Environment Variables
-
-No environment variables are required. All configuration is done through the extension's UI.
-
-### Extension Permissions
-
-- `storage` - Store API keys and preferences locally
-- `scripting` - Inject content scripts into GitHub pages
-- `activeTab` - Access current tab for diff analysis
-
-### Host Permissions
-
-- `https://github.com/*` - Access GitHub pages
-- `https://api.openai.com/*` - Make OpenAI API calls
-- `https://generativelanguage.googleapis.com/*` - Make Gemini API calls
-
-## 🎨 Customization
-
-### Themes
-
-The extension supports both light and dark themes. Toggle between them using the theme button in the popup.
-
-### Typography & Design System
-
-The extension features a modern, professional design system built with:
-
-- **Outfit Font** (weights 100-900) - Primary text and UI elements
-- **Sora Font** (weights 100-800) - Headings and display text
-- **Responsive Layout** - Clean, centered section headers and organized content
-- **Visual Hierarchy** - Prominent highlighting for important information like default values
-
-### Styling
-
-The UI uses CSS custom properties for easy theming and consistent design:
-
-```css
-:root {
-  --font-family-primary:
-    'Outfit', 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
-  --font-family-text:
-    'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-family-display:
-    'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --bg: #f5f5f5;
-  --text: #111;
-  --btn-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --btn-text: white;
-  --accent-color: #667eea;
-  --success-color: #10b981;
-  --warning-color: #f59e0b;
-  --error-color: #ef4444;
-}
-```
-
-### Enhanced UI Features
-
-- **Centered Section Headers** - All section titles are properly centered for better visual balance
-- **Prominent Defaults Highlight** - Special styling for default values that are always included
-- **Interactive Elements** - Hover effects, smooth transitions, and responsive feedback
-- **Accessibility** - High contrast ratios and clear visual hierarchy
-- **Modern Buttons** - Enhanced button styling with gradients and hover effects
-- **Responsive Inputs** - Better form controls with focus states and validation
+Add an adapter to `lib/providers.js` with `listModels({ key, region })` and `generate({ key, model, system, prompt, modelInfo })`. Then add it to `PROVIDER_UI` in `popup.js`, add its host to `manifest.json` (host permissions and CSP `connect-src`), and add a preferred default model in `background.js`.
 
 ## 🐛 Troubleshooting
 
-### Common Issues
-
-1. **"API key not set" Error**
-   - Make sure you've entered your API key for the selected provider (OpenAI or Gemini)
-   - Verify the key is valid and has sufficient credits
-   - Check that you're using the correct key for the selected model
-
-2. **"PR form not found" Error**
-   - Ensure you're on a GitHub compare page (`https://github.com/*/*/compare/*`)
-   - Refresh the page and try again
-
-3. **Extension not working**
-   - Check that the extension is enabled in your browser's extensions page
-   - Try reloading the extension
-   - Clear browser cache and cookies
-
-4. **OpenAI API Errors**
-   - Verify your OpenAI API key is correct
-   - Check your OpenAI account for rate limits or billing issues
-   - Ensure you have sufficient API credits
-
-5. **Gemini API Errors**
-   - Verify your Gemini API key is correct
-   - Check your Google AI Studio account for rate limits
-   - Ensure the selected Gemini model is available in your region
-
-6. **Custom Values Issues**
-   - Ensure all keys are unique
-   - Check that required fields are filled
-   - Try refreshing the custom values panel
-
-### Debug Mode
-
-Enable debug logging by opening the browser console and looking for messages from the extension.
-
-## 🤝 Contributing
-
-We welcome contributions! Here's how you can help:
-
-### Development Workflow
-
-1. **Fork the Repository**
-
-   ```bash
-   git clone https://github.com/AiyushKumar07/ai-pr-extension.git
-   cd ai-pr-extension
-   ```
-
-2. **Create a Feature Branch**
-
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-3. **Make Your Changes**
-   - Follow the existing code style
-   - Add tests if applicable
-   - Update documentation
-
-4. **Test Your Changes**
-   - Load the extension in your browser
-   - Test on GitHub compare pages
-   - Ensure all functionality works
-
-5. **Submit a Pull Request**
-   - Create a detailed description of your changes
-   - Include screenshots if UI changes are made
-   - Reference any related issues
-
-### Code Style
-
-- Use Prettier for code formatting
-- Follow JavaScript best practices
-- Add comments for complex logic
-- Use meaningful variable and function names
-
-### Testing
-
-Before submitting a PR, please test:
-
-- [ ] Extension loads without errors
-- [ ] API key management works
-- [ ] PR generation works on GitHub compare pages
-- [ ] Intent-aware generation correctly parses commits
-- [ ] Graceful fallback when commits unavailable
-- [ ] Theme switching works
-- [ ] All UI elements are responsive
-- [ ] Custom values functionality works
-- [ ] Model selection works for both providers
+- **No ✦ buttons**: refresh the GitHub tab once after installing or updating, then open **Create pull request** on a compare page.
+- **"Check key" on a provider**: the key was rejected or the model list couldn't load. Replace the key or press **Refresh**.
+- **Bedrock shows no models**: make sure model access is enabled in that region and the key's IAM permissions allow `bedrock:ListFoundationModels`, `bedrock:ListInferenceProfiles` and `bedrock:InvokeModel`.
+- **Very large PRs**: only the first ~120k characters of the diff are sent; the result notes when this happens.
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- [OpenAI](https://openai.com/) for providing the AI models
-- [Google AI](https://ai.google/) for Gemini models
-- [GitHub](https://github.com/) for the platform integration
-- [Browser Extensions](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions) for the extension framework
+MIT. See [LICENSE](LICENSE).
 
 ## 📞 Support
 
@@ -614,6 +100,16 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **Email**: aiyushkanojia@gmail.com
 
 ## 📅 Changelog
+
+### v2.0.0
+
+- 🔄 **Dynamic model lists**: models are fetched from each provider when a key is added, cached in the browser, and refreshed automatically.
+- 🟣 **Claude (Anthropic)** and 🟠 **Amazon Bedrock** providers.
+- ✦ **Inline generate/regenerate buttons** for the title and description on GitHub, with Undo.
+- 🎨 **Redesigned popup**: one clean main screen, separate API keys and Templates screens, no browser dialogs.
+- 🔒 **Security overhaul**: requests moved to the background worker, keys encrypted at rest and write-only, sender-checked messaging, strict CSP, optional host permissions, Gemini key in a header, OpenAI `store: false`.
+- 🧠 OpenAI now uses the Responses API, so `-pro` and reasoning models work.
+- 🐛 Works after GitHub's in-app navigation to the compare page; non-English text is no longer stripped from prompts.
 
 ### v1.7.0
 

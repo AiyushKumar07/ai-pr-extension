@@ -1,14 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Github PR-Scribe-AI",
-  "description": "Enhance your GitHub workflow with AI-generated pull request titles and descriptions using OpenAI GPT or Google Gemini models.",
-  "version": "1.7.0",
+  "description": "AI-generated pull request titles and descriptions on GitHub, using OpenAI, Gemini, Claude or Amazon Bedrock.",
+  "version": "2.0.0",
+  "minimum_chrome_version": "116",
   "permissions": ["storage", "scripting", "activeTab"],
   "host_permissions": [
     "https://github.com/*",
     "https://api.openai.com/*",
     "https://generativelanguage.googleapis.com/*"
   ],
+  "optional_host_permissions": [
+    "https://api.anthropic.com/*",
+    "https://*.amazonaws.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; connect-src https://api.openai.com https://generativelanguage.googleapis.com https://api.anthropic.com https://*.amazonaws.com"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
@@ -29,12 +37,14 @@
     "512": "icons/icon_512x512.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["https://github.com/*/*/compare/*"],
-      "js": ["content.js"]
+      "matches": ["https://github.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
     }
   ]
 }
